@@ -27,12 +27,18 @@ const props = defineProps({
 
 const activeTab = ref('officers');
 
-const assignmentForm = useForm({
-    assignments: props.officers.map((officer) => ({
+const assignmentRows = () => props.officers.map((officer) => ({
         id: officer.id,
         title: officer.title,
         person_id: officer.person_id ?? null,
-    })),
+        photo: null,
+        remove_photo: false,
+}));
+
+const formVersion = ref(0);
+const assignmentForm = useForm({
+    _method: 'put',
+    assignments: assignmentRows(),
 });
 
 const selectableMembers = computed(() => props.memberOptions.map((member) => {
@@ -52,17 +58,15 @@ const selectableMembers = computed(() => props.memberOptions.map((member) => {
 }));
 
 const resetAssignmentForm = () => {
-    assignmentForm.assignments = props.officers.map((officer) => ({
-        id: officer.id,
-        title: officer.title,
-        person_id: officer.person_id ?? null,
-    }));
+    formVersion.value++;
+    assignmentForm.assignments = assignmentRows();
     assignmentForm.clearErrors();
 };
 
 const saveAssignments = () => {
-    assignmentForm.put(route('manage.member-directory.officers.update'), {
+    assignmentForm.post(route('manage.member-directory.officers.update'), {
         preserveScroll: true,
+        onSuccess: resetAssignmentForm,
     });
 };
 
@@ -171,7 +175,8 @@ const deletePastMaster = (pastMaster) => {
                     />
                 </div>
 
-                <div v-if="activeTab === 'officers'" class="space-y-4">
+                <div v-show="activeTab === 'officers'" class="space-y-4">
+                    <p class="text-sm">Optional portraits appear publicly beside officers’ names. Use a JPG, PNG or WebP up to 2 MB. Changing the member clears the previous portrait.</p>
                     <div class="flex flex-wrap items-center justify-end gap-2">
                         <Button label="Reset" severity="secondary" outlined @click="resetAssignmentForm" />
                         <Button label="Save Assignments" :loading="assignmentForm.processing" @click="saveAssignments" />
@@ -179,7 +184,7 @@ const deletePastMaster = (pastMaster) => {
 
                     <div
                         v-for="(assignment, index) in assignmentForm.assignments"
-                        :key="assignment.id"
+                        :key="`${assignment.id}-${formVersion}`"
                         class="grid gap-2 rounded-lg border border-surface-200 p-3 md:grid-cols-[16rem_1fr] md:items-start dark:border-surface-700"
                     >
                         <div class="text-sm font-medium text-surface-800 dark:text-surface-100">
@@ -188,6 +193,7 @@ const deletePastMaster = (pastMaster) => {
                         <div>
                             <Select
                                 v-model="assignment.person_id"
+                                @update:model-value="assignment.photo = null; assignment.remove_photo = false"
                                 :options="selectableMembers"
                                 option-label="label"
                                 option-value="id"
@@ -199,11 +205,27 @@ const deletePastMaster = (pastMaster) => {
                             <p v-if="assignmentForm.errors[`assignments.${index}.person_id`]" class="mt-1 text-sm text-red-500">
                                 {{ assignmentForm.errors[`assignments.${index}.person_id`] }}
                             </p>
+                            <div v-if="assignment.person_id" :key="assignment.person_id" class="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                                <template v-if="assignment.person_id === officers[index].person_id && officers[index].photo_url">
+                                    <img :src="officers[index].photo_url" alt="Current portrait" class="size-12 rounded-full object-cover">
+                                    <label v-if="!assignment.photo">
+                                        <input v-model="assignment.remove_photo" type="checkbox"> Remove portrait
+                                    </label>
+                                </template>
+                                <input
+                                    type="file"
+                                    :aria-label="`Public portrait for ${assignment.title}`"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    class="max-w-full"
+                                    @change="assignment.photo = $event.target.files[0] ?? null; assignment.remove_photo = false"
+                                >
+                                <p class="text-red-500">{{ assignmentForm.errors[`assignments.${index}.photo`] }}</p>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <div v-else class="space-y-4">
+                <div v-if="activeTab !== 'officers'" class="space-y-4">
                     <div class="flex flex-wrap items-center justify-end gap-2">
                         <Button label="Add Past Master" icon="pi pi-plus" @click="openCreatePastMaster" />
                     </div>

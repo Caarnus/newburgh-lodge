@@ -49,6 +49,14 @@ const canManageAssignments = computed(() => Boolean(page.props?.can?.manage?.peo
                                     <tr v-for="officer in officers" :key="officer.id">
                                         <td class="px-4 py-2 text-right">{{ officer.title }}:</td>
                                         <td class="px-4 py-2">
+                                            <div class="flex items-center gap-3">
+                                            <img
+                                                v-if="officer.person && officer.photo_url"
+                                                :src="officer.photo_url"
+                                                alt=""
+                                                class="size-12 shrink-0 rounded-full object-cover"
+                                                @error="$event.target.hidden = true"
+                                            >
                                             <Link
                                                 v-if="canViewProfileLinks && officer.person?.id"
                                                 :href="route('manage.member-directory.people.show', { person: officer.person.id, from: 'all' })"
@@ -57,6 +65,7 @@ const canManageAssignments = computed(() => Boolean(page.props?.can?.manage?.peo
                                                 {{ officer.person.display_name }}
                                             </Link>
                                             <span v-else>{{ officer.person?.display_name || 'Open' }}</span>
+                                            </div>
                                         </td>
                                     </tr>
                                     </tbody>

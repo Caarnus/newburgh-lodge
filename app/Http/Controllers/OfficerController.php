@@ -18,6 +18,7 @@ class OfficerController extends Controller
                 'id' => $officer->id,
                 'slot_key' => $officer->slot_key,
                 'title' => $officer->title,
+                'photo_url' => $officer->photoUrl(),
                 'person' => $officer->person ? [
                     'id' => $officer->person->id,
                     'display_name' => $officer->person->display_name,

@@ -19,6 +19,8 @@ class UpdateOfficerAssignmentsRequest extends FormRequest
             'assignments' => ['required', 'array', 'min:1'],
             'assignments.*.id' => ['required', 'integer', 'distinct', Rule::exists('lodge_officers', 'id')],
             'assignments.*.person_id' => ['nullable', 'integer', Rule::exists('member_profiles', 'person_id')],
+            'assignments.*.photo' => ['nullable', 'prohibited_if:assignments.*.person_id,null', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'assignments.*.remove_photo' => ['sometimes', 'boolean'],
         ];
     }
 }
