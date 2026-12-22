@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, reactive } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
@@ -8,6 +8,7 @@ defineProps({
 });
 
 const page = usePage();
+const failedPhotos = reactive(new Set());
 
 const canViewProfileLinks = computed(() => Boolean(
     page.props?.auth?.user
@@ -37,40 +38,44 @@ const canManageAssignments = computed(() => Boolean(page.props?.can?.manage?.peo
                                     Manage Assignments
                                 </Link>
                             </div>
-                            <section class="mb-6">
-                                <table class="mt-4 mx-auto w-full max-w-lg text-left">
-                                    <thead>
-                                    <tr class="text-primary-700 border-b border-surface-700">
-                                        <th class="px-4 py-2 text-right">Title</th>
-                                        <th class="px-4 py-2 text-left">Name</th>
-                                    </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-surface-700">
-                                    <tr v-for="officer in officers" :key="officer.id">
-                                        <td class="px-4 py-2 text-right">{{ officer.title }}:</td>
-                                        <td class="px-4 py-2">
-                                            <div class="flex items-center gap-3">
-                                            <img
-                                                v-if="officer.person && officer.photo_url"
-                                                :src="officer.photo_url"
-                                                alt=""
-                                                class="size-12 shrink-0 rounded-full object-cover"
-                                                @error="$event.target.hidden = true"
-                                            >
-                                            <Link
-                                                v-if="canViewProfileLinks && officer.person?.id"
-                                                :href="route('manage.member-directory.people.show', { person: officer.person.id, from: 'all' })"
-                                                class="text-primary-700 hover:underline"
-                                            >
-                                                {{ officer.person.display_name }}
-                                            </Link>
-                                            <span v-else>{{ officer.person?.display_name || 'Open' }}</span>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    </tbody>
-                                </table>
-                            </section>
+                            <ul class="mx-auto max-w-lg divide-y divide-surface-200 dark:divide-surface-700">
+                                <li
+                                    v-for="(officer, index) in officers"
+                                    :key="officer.id"
+                                    class="flex items-center gap-4 py-5 sm:gap-6"
+                                    :class="{ 'flex-row-reverse text-right': index % 2 === 1 }"
+                                >
+                                    <div class="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-50 text-primary-700 ring-1 ring-inset ring-black/10 sm:size-32 dark:bg-surface-800 dark:text-primary-300">
+                                        <img
+                                            v-if="officer.person && officer.photo_url && !failedPhotos.has(officer.photo_url)"
+                                            :key="officer.photo_url"
+                                            :src="officer.photo_url"
+                                            alt=""
+                                            class="size-full object-cover"
+                                            @error="failedPhotos.add(officer.photo_url)"
+                                        >
+                                        <svg v-else aria-hidden="true" viewBox="0 0 100 100" class="size-3/4" fill="currentColor">
+                                            <path d="M10 45 50 85 90 45" fill="none" stroke="currentColor" stroke-width="8" />
+                                            <path d="M45 16 13 78 24 69 50 26 76 69 87 78 55 16Z" />
+                                            <circle cx="50" cy="15" r="8" fill="none" stroke="currentColor" stroke-width="5" />
+                                            <text x="50" y="63" text-anchor="middle" font-family="serif" font-weight="bold" font-size="26">G</text>
+                                        </svg>
+                                    </div>
+                                    <div class="min-w-0 break-words">
+                                        <h3 class="mb-1 text-sm font-medium text-surface-600 dark:text-surface-300">
+                                            {{ officer.title }}
+                                        </h3>
+                                        <Link
+                                            v-if="canViewProfileLinks && officer.person?.id"
+                                            :href="route('manage.member-directory.people.show', { person: officer.person.id, from: 'all' })"
+                                            class="text-lg font-semibold text-primary-700 hover:underline sm:text-xl dark:text-primary-300"
+                                        >
+                                            {{ officer.person.display_name }}
+                                        </Link>
+                                        <span v-else class="text-lg font-semibold sm:text-xl">{{ officer.person?.display_name || 'Open' }}</span>
+                                    </div>
+                                </li>
+                            </ul>
                         </div>
                     </div>
                 </div>
